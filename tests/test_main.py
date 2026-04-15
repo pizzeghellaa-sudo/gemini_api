@@ -236,3 +236,49 @@ class TestReportPrinter:
         main.print_report(results)
         captured = capsys.readouterr()
         assert "GEMINI API BILLING INVESTIGATION REPORT" in captured.out
+
+
+class TestApiCapabilityCheck:
+    def test_run_capability_check_returns_two_results(self, mocker):
+        mock_genai = mocker.patch("main.genai")
+        mock_model = MagicMock()
+        mock_model.generate_content.return_value.text = "API check OK"
+        mock_model.count_tokens.return_value.total_tokens = 5
+        mock_genai.GenerativeModel.return_value = mock_model
+
+        results = main.run_capability_check("fake-key")
+        assert len(results) == 2
+
+    def test_generate_content_check_returns_supported_true_on_success(self, mocker):
+        mock_model = MagicMock()
+        mock_model.generate_content.return_value.text = "API check OK"
+
+        result = main.check_generate_content(mock_model)
+        assert result.capability == "generate_content"
+        assert result.supported is True
+        assert "API check OK" in result.details
+
+    def test_generate_content_check_returns_supported_false_on_error(self, mocker):
+        mock_model = MagicMock()
+        mock_model.generate_content.side_effect = Exception("API error")
+
+        result = main.check_generate_content(mock_model)
+        assert result.supported is False
+        assert result.error == "API error"
+
+    def test_count_tokens_check_returns_supported_true_on_success(self, mocker):
+        mock_model = MagicMock()
+        mock_model.count_tokens.return_value.total_tokens = 5
+
+        result = main.check_token_counting(mock_model)
+        assert result.capability == "count_tokens"
+        assert result.supported is True
+        assert "5" in result.details
+
+    def test_count_tokens_check_returns_supported_false_on_error(self, mocker):
+        mock_model = MagicMock()
+        mock_model.count_tokens.side_effect = Exception("Token error")
+
+        result = main.check_token_counting(mock_model)
+        assert result.supported is False
+        assert result.error == "Token error"

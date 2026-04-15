@@ -302,6 +302,72 @@ def verify_all_claims() -> list[VerificationResult]:
 
 
 # ─── Section 4: Gemini API Capability Check ──────────────────────────────────
+
+try:
+    import google.generativeai as genai
+    _GENAI_AVAILABLE = True
+except ImportError:
+    genai = None  # type: ignore[assignment]
+    _GENAI_AVAILABLE = False
+
+
+def check_generate_content(model: object) -> ApiCheckResult:
+    """Test basic generate_content call. Non-destructive (short prompt)."""
+    try:
+        response = model.generate_content(  # type: ignore[union-attr]
+            "Reply with exactly: API check OK"
+        )
+        return ApiCheckResult(
+            capability="generate_content",
+            supported=True,
+            details=f"Response: {str(response.text)[:80]}",
+        )
+    except Exception as exc:
+        return ApiCheckResult(
+            capability="generate_content",
+            supported=False,
+            details="",
+            error=str(exc),
+        )
+
+
+def check_token_counting(model: object) -> ApiCheckResult:
+    """Test countTokens capability. Non-destructive."""
+    try:
+        response = model.count_tokens("Hello, world!")  # type: ignore[union-attr]
+        return ApiCheckResult(
+            capability="count_tokens",
+            supported=True,
+            details=f"Token count for 'Hello, world!': {response.total_tokens}",
+        )
+    except Exception as exc:
+        return ApiCheckResult(
+            capability="count_tokens",
+            supported=False,
+            details="",
+            error=str(exc),
+        )
+
+
+def run_capability_check(api_key: str) -> list[ApiCheckResult]:
+    """Configure genai and run all non-destructive capability checks."""
+    if not _GENAI_AVAILABLE:
+        return [
+            ApiCheckResult(
+                capability="google-generativeai SDK",
+                supported=False,
+                details="",
+                error="google-generativeai not installed. Run: pip install google-generativeai",
+            )
+        ]
+    genai.configure(api_key=api_key)
+    model = genai.GenerativeModel("gemini-1.5-flash")
+    return [
+        check_generate_content(model),
+        check_token_counting(model),
+    ]
+
+
 # ─── Section 5: Report Printer ───────────────────────────────────────────────
 
 _DIVIDER = "─" * 72
