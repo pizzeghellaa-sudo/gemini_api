@@ -75,3 +75,25 @@ class TestApiCheckResult:
             error="API error"
         )
         assert result.error == "API error"
+
+
+class TestLoadApiKey:
+    def test_loads_gemini_api_key_from_env(self, monkeypatch):
+        monkeypatch.setenv("GEMINI_API_KEY", "test-key-gemini")
+        monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+        assert main.load_api_key() == "test-key-gemini"
+
+    def test_loads_google_api_key_as_fallback(self, monkeypatch):
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.setenv("GOOGLE_API_KEY", "test-key-google")
+        assert main.load_api_key() == "test-key-google"
+
+    def test_gemini_key_takes_precedence_over_google(self, monkeypatch):
+        monkeypatch.setenv("GEMINI_API_KEY", "gemini-wins")
+        monkeypatch.setenv("GOOGLE_API_KEY", "google-loses")
+        assert main.load_api_key() == "gemini-wins"
+
+    def test_returns_none_when_no_env_vars(self, monkeypatch):
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
+        assert main.load_api_key() is None

@@ -24,6 +24,37 @@ from typing import Optional
 # ─── Section 1: Config ───────────────────────────────────────────────────────
 
 
+def load_api_key() -> Optional[str]:
+    """Read GEMINI_API_KEY or GOOGLE_API_KEY from environment variables."""
+    return os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or None
+
+
+def ask_api_key_source() -> Optional[str]:
+    """Interactively prompt user to choose API key source. Returns key or None."""
+    print("\nAPI Key Configuration:")
+    print("  1) Use environment variable (GEMINI_API_KEY / GOOGLE_API_KEY)")
+    print("  2) Enter key manually")
+    print("  3) Continue without key (docs-only mode)")
+
+    while True:
+        choice = input("Choice [1-3]: ").strip()
+        if choice == "1":
+            key = load_api_key()
+            if key:
+                masked = key[:6] + "..." + key[-4:] if len(key) > 10 else "***"
+                print(f"  API key loaded: {masked}")
+                return key
+            print("  No key found in environment variables.")
+            return None
+        elif choice == "2":
+            key = input("  Enter API key: ").strip()
+            return key if key else None
+        elif choice == "3":
+            return None
+        else:
+            print("  Invalid choice. Enter 1, 2, or 3.")
+
+
 # ─── Section 2: Data Models ──────────────────────────────────────────────────
 
 class Verdict(Enum):
