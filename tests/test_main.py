@@ -282,3 +282,26 @@ class TestApiCapabilityCheck:
         result = main.check_token_counting(mock_model)
         assert result.supported is False
         assert result.error == "Token error"
+
+
+class TestCLI:
+    def test_show_menu_returns_1_on_input_1(self, monkeypatch):
+        monkeypatch.setattr("builtins.input", lambda _: "1")
+        assert main.show_menu() == 1
+
+    def test_show_menu_returns_3_on_input_3(self, monkeypatch):
+        monkeypatch.setattr("builtins.input", lambda _: "3")
+        assert main.show_menu() == 3
+
+    def test_show_menu_retries_on_invalid_input(self, monkeypatch):
+        responses = iter(["x", "99", "2"])
+        monkeypatch.setattr("builtins.input", lambda _: next(responses))
+        assert main.show_menu() == 2
+
+    def test_main_docs_only_mode_prints_report(self, monkeypatch, capsys):
+        monkeypatch.setattr("builtins.input", lambda _: "1")
+        main.main()
+        captured = capsys.readouterr()
+        assert "CLAIM 1" in captured.out
+        assert "CLAIM 5" in captured.out
+        assert "SUMMARY" in captured.out

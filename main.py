@@ -370,8 +370,8 @@ def run_capability_check(api_key: str) -> list[ApiCheckResult]:
 
 # ─── Section 5: Report Printer ───────────────────────────────────────────────
 
-_DIVIDER = "─" * 72
-_THICK = "═" * 72
+_DIVIDER = "-" * 72
+_THICK = "=" * 72
 
 _VERDICT_LABEL: dict[Verdict, str] = {
     Verdict.VERIFIED: "[ VERIFIED ]",
@@ -439,10 +439,42 @@ def print_report(
 
 # ─── Section 6: CLI ──────────────────────────────────────────────────────────
 
+def show_menu() -> int:
+    """Display mode menu and return validated choice (1, 2, or 3)."""
+    print("\nGEMINI API BILLING INVESTIGATION TOOL")
+    print("-" * 40)
+    print("  1) Run documentation-based verification only")
+    print("  2) Run optional Gemini API capability check only")
+    print("  3) Run both")
+    while True:
+        choice = input("\nSelect mode [1-3]: ").strip()
+        if choice in ("1", "2", "3"):
+            return int(choice)
+        print("  Invalid choice. Enter 1, 2, or 3.")
+
 
 def main() -> None:
-    """Entry point — implemented in Task 8."""
-    pass
+    mode = show_menu()
+
+    api_key: Optional[str] = None
+    if mode in (2, 3):
+        api_key = ask_api_key_source()
+
+    results: list[VerificationResult] = []
+    api_results: Optional[list[ApiCheckResult]] = None
+
+    if mode in (1, 3):
+        print("\nRunning documentation-based verification...")
+        results = verify_all_claims()
+
+    if mode in (2, 3):
+        if api_key:
+            print("\nRunning Gemini API capability check...")
+            api_results = run_capability_check(api_key)
+        else:
+            print("\n  No API key provided — skipping capability check.")
+
+    print_report(results, api_results)
 
 
 if __name__ == "__main__":
