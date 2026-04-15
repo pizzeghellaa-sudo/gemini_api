@@ -240,46 +240,46 @@ class TestReportPrinter:
 
 class TestApiCapabilityCheck:
     def test_run_capability_check_returns_two_results(self, mocker):
-        mock_genai = mocker.patch("main.genai")
-        mock_model = MagicMock()
-        mock_model.generate_content.return_value.text = "API check OK"
-        mock_model.count_tokens.return_value.total_tokens = 5
-        mock_genai.GenerativeModel.return_value = mock_model
+        mock_sdk = mocker.patch("main.genai_sdk")
+        mock_client = MagicMock()
+        mock_client.models.generate_content.return_value.text = "API check OK"
+        mock_client.models.count_tokens.return_value.total_tokens = 5
+        mock_sdk.Client.return_value = mock_client
 
         results = main.run_capability_check("fake-key")
         assert len(results) == 2
 
     def test_generate_content_check_returns_supported_true_on_success(self, mocker):
-        mock_model = MagicMock()
-        mock_model.generate_content.return_value.text = "API check OK"
+        mock_client = MagicMock()
+        mock_client.models.generate_content.return_value.text = "API check OK"
 
-        result = main.check_generate_content(mock_model)
+        result = main.check_generate_content(mock_client)
         assert result.capability == "generate_content"
         assert result.supported is True
         assert "API check OK" in result.details
 
     def test_generate_content_check_returns_supported_false_on_error(self, mocker):
-        mock_model = MagicMock()
-        mock_model.generate_content.side_effect = Exception("API error")
+        mock_client = MagicMock()
+        mock_client.models.generate_content.side_effect = Exception("API error")
 
-        result = main.check_generate_content(mock_model)
+        result = main.check_generate_content(mock_client)
         assert result.supported is False
         assert result.error == "API error"
 
     def test_count_tokens_check_returns_supported_true_on_success(self, mocker):
-        mock_model = MagicMock()
-        mock_model.count_tokens.return_value.total_tokens = 5
+        mock_client = MagicMock()
+        mock_client.models.count_tokens.return_value.total_tokens = 5
 
-        result = main.check_token_counting(mock_model)
+        result = main.check_token_counting(mock_client)
         assert result.capability == "count_tokens"
         assert result.supported is True
         assert "5" in result.details
 
     def test_count_tokens_check_returns_supported_false_on_error(self, mocker):
-        mock_model = MagicMock()
-        mock_model.count_tokens.side_effect = Exception("Token error")
+        mock_client = MagicMock()
+        mock_client.models.count_tokens.side_effect = Exception("Token error")
 
-        result = main.check_token_counting(mock_model)
+        result = main.check_token_counting(mock_client)
         assert result.supported is False
         assert result.error == "Token error"
 

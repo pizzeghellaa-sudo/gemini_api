@@ -304,23 +304,25 @@ def verify_all_claims() -> list[VerificationResult]:
 # ─── Section 4: Gemini API Capability Check ──────────────────────────────────
 
 try:
-    import google.generativeai as genai
+    from google import genai as genai_sdk
     _GENAI_AVAILABLE = True
 except ImportError:
-    genai = None  # type: ignore[assignment]
+    genai_sdk = None  # type: ignore[assignment]
     _GENAI_AVAILABLE = False
 
 
-def check_generate_content(model: object) -> ApiCheckResult:
+def check_generate_content(client: object) -> ApiCheckResult:
     """Test basic generate_content call. Non-destructive (short prompt)."""
     try:
-        response = model.generate_content(  # type: ignore[union-attr]
-            "Reply with exactly: API check OK"
+        response = client.models.generate_content(  # type: ignore[union-attr]
+            model="gemini-2.0-flash",
+            contents="Reply with exactly: API check OK",
         )
+        text = response.text if hasattr(response, "text") else str(response)
         return ApiCheckResult(
             capability="generate_content",
             supported=True,
-            details=f"Response: {str(response.text)[:80]}",
+            details=f"Response: {text[:80]}",
         )
     except Exception as exc:
         return ApiCheckResult(
@@ -331,14 +333,18 @@ def check_generate_content(model: object) -> ApiCheckResult:
         )
 
 
-def check_token_counting(model: object) -> ApiCheckResult:
+def check_token_counting(client: object) -> ApiCheckResult:
     """Test countTokens capability. Non-destructive."""
     try:
-        response = model.count_tokens("Hello, world!")  # type: ignore[union-attr]
+        response = client.models.count_tokens(  # type: ignore[union-attr]
+            model="gemini-2.0-flash",
+            contents="Hello, world!",
+        )
+        total = response.total_tokens if hasattr(response, "total_tokens") else "?"
         return ApiCheckResult(
             capability="count_tokens",
             supported=True,
-            details=f"Token count for 'Hello, world!': {response.total_tokens}",
+            details=f"Token count for 'Hello, world!': {total}",
         )
     except Exception as exc:
         return ApiCheckResult(
@@ -350,21 +356,20 @@ def check_token_counting(model: object) -> ApiCheckResult:
 
 
 def run_capability_check(api_key: str) -> list[ApiCheckResult]:
-    """Configure genai and run all non-destructive capability checks."""
+    """Create a genai Client and run all non-destructive capability checks."""
     if not _GENAI_AVAILABLE:
         return [
             ApiCheckResult(
-                capability="google-generativeai SDK",
+                capability="google-genai SDK",
                 supported=False,
                 details="",
-                error="google-generativeai not installed. Run: pip install google-generativeai",
+                error="google-genai not installed. Run: pip install google-genai",
             )
         ]
-    genai.configure(api_key=api_key)
-    model = genai.GenerativeModel("gemini-1.5-flash")
+    client = genai_sdk.Client(api_key=api_key)  # type: ignore[union-attr]
     return [
-        check_generate_content(model),
-        check_token_counting(model),
+        check_generate_content(client),
+        check_token_counting(client),
     ]
 
 
