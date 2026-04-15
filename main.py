@@ -29,5 +29,10 @@ from typing import Optional
 # ─── Section 6: CLI ──────────────────────────────────────────────────────────
 
 
+def main() -> None:
+    """Entry point — implemented in Task 8."""
+    pass
+
+
 if __name__ == "__main__":
     main()
