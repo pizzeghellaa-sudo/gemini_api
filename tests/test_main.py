@@ -181,3 +181,58 @@ class TestVerifyClaim5:
         result = main.verify_claim_5()
         for src in result.sources:
             assert src.url.startswith("https://"), f"Bad URL: {src.url}"
+
+
+class TestReportPrinter:
+    def _make_result(self, claim_id: int, verdict) -> main.VerificationResult:
+        return main.VerificationResult(
+            claim_id=claim_id,
+            claim_text=f"Test claim {claim_id}",
+            verdict=verdict,
+            reasoning="Test reasoning",
+            sources=[main.Source(url="https://example.com", description="Test")],
+            notes="Test note"
+        )
+
+    def test_print_result_shows_claim_id(self, capsys):
+        result = self._make_result(1, Verdict.VERIFIED)
+        main.print_result(result)
+        captured = capsys.readouterr()
+        assert "CLAIM 1" in captured.out
+
+    def test_print_result_shows_verdict(self, capsys):
+        result = self._make_result(2, Verdict.NOT_VERIFIED)
+        main.print_result(result)
+        captured = capsys.readouterr()
+        assert "NOT VERIFIED" in captured.out
+
+    def test_print_result_shows_source_url(self, capsys):
+        result = self._make_result(1, Verdict.VERIFIED)
+        main.print_result(result)
+        captured = capsys.readouterr()
+        assert "https://example.com" in captured.out
+
+    def test_print_result_shows_notes(self, capsys):
+        result = self._make_result(1, Verdict.VERIFIED)
+        main.print_result(result)
+        captured = capsys.readouterr()
+        assert "Test note" in captured.out
+
+    def test_print_summary_shows_all_five_claims(self, capsys):
+        results = [
+            self._make_result(1, Verdict.VERIFIED),
+            self._make_result(2, Verdict.VERIFIED),
+            self._make_result(3, Verdict.VERIFIED),
+            self._make_result(4, Verdict.VERIFIED),
+            self._make_result(5, Verdict.NOT_VERIFIED),
+        ]
+        main.print_summary(results)
+        captured = capsys.readouterr()
+        for i in range(1, 6):
+            assert f"Claim {i}" in captured.out
+
+    def test_print_report_includes_header(self, capsys):
+        results = main.verify_all_claims()
+        main.print_report(results)
+        captured = capsys.readouterr()
+        assert "GEMINI API BILLING INVESTIGATION REPORT" in captured.out

@@ -303,6 +303,74 @@ def verify_all_claims() -> list[VerificationResult]:
 
 # ─── Section 4: Gemini API Capability Check ──────────────────────────────────
 # ─── Section 5: Report Printer ───────────────────────────────────────────────
+
+_DIVIDER = "─" * 72
+_THICK = "═" * 72
+
+_VERDICT_LABEL: dict[Verdict, str] = {
+    Verdict.VERIFIED: "[ VERIFIED ]",
+    Verdict.PARTIALLY_VERIFIED: "[ PARTIALLY VERIFIED ]",
+    Verdict.NOT_VERIFIED: "[ NOT VERIFIED ]",
+    Verdict.NOT_SUPPORTED: "[ NOT SUPPORTED BY OFFICIAL DOCS ]",
+}
+
+
+def print_result(result: VerificationResult) -> None:
+    print(f"\n{_DIVIDER}")
+    print(f"CLAIM {result.claim_id}")
+    print(_DIVIDER)
+    print(f"Statement : {result.claim_text}")
+    print(f"Verdict   : {_VERDICT_LABEL[result.verdict]}")
+    print("\nReasoning:")
+    for line in textwrap.wrap(result.reasoning, width=70):
+        print(f"  {line}")
+    print("\nOfficial Sources:")
+    for i, src in enumerate(result.sources, 1):
+        print(f"  [{i}] {src.description}")
+        print(f"       {src.url}")
+    if result.notes:
+        print("\nNotes / Caveats:")
+        for line in textwrap.wrap(result.notes, width=70):
+            print(f"  {line}")
+
+
+def print_api_results(api_results: list[ApiCheckResult]) -> None:
+    print(f"\n{_DIVIDER}")
+    print("GEMINI API CAPABILITY CHECK RESULTS")
+    print(_DIVIDER)
+    for r in api_results:
+        status = "PASS" if r.supported else "FAIL"
+        print(f"  [{status}] {r.capability}")
+        if r.details:
+            print(f"         {r.details}")
+        if r.error:
+            print(f"         Error: {r.error}")
+
+
+def print_summary(results: list[VerificationResult]) -> None:
+    print(f"\n{_THICK}")
+    print("  SUMMARY")
+    print(_THICK)
+    for r in results:
+        print(f"  Claim {r.claim_id}: {r.verdict.value}")
+    print(_THICK)
+
+
+def print_report(
+    results: list[VerificationResult],
+    api_results: Optional[list[ApiCheckResult]] = None,
+) -> None:
+    print(f"\n{_THICK}")
+    print("  GEMINI API BILLING INVESTIGATION REPORT")
+    print(f"  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print(_THICK)
+    for result in results:
+        print_result(result)
+    if api_results:
+        print_api_results(api_results)
+    print_summary(results)
+
+
 # ─── Section 6: CLI ──────────────────────────────────────────────────────────
 
 
