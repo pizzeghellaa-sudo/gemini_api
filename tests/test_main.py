@@ -97,3 +97,56 @@ class TestLoadApiKey:
         monkeypatch.delenv("GEMINI_API_KEY", raising=False)
         monkeypatch.delenv("GOOGLE_API_KEY", raising=False)
         assert main.load_api_key() is None
+
+
+class TestVerifyClaims1To4:
+    def test_claim_1_verdict_is_verified(self):
+        result = main.verify_claim_1()
+        assert result.claim_id == 1
+        assert result.verdict == Verdict.VERIFIED
+
+    def test_claim_1_has_billing_source(self):
+        result = main.verify_claim_1()
+        urls = [s.url for s in result.sources]
+        assert any("cloud.google.com/billing" in url for url in urls)
+
+    def test_claim_2_verdict_is_verified(self):
+        result = main.verify_claim_2()
+        assert result.claim_id == 2
+        assert result.verdict == Verdict.VERIFIED
+
+    def test_claim_2_references_api_keys_doc(self):
+        result = main.verify_claim_2()
+        urls = [s.url for s in result.sources]
+        assert any("api-keys" in url or "apikeys" in url or "apis" in url or "authentication" in url for url in urls)
+
+    def test_claim_3_verdict_is_verified(self):
+        result = main.verify_claim_3()
+        assert result.claim_id == 3
+        assert result.verdict == Verdict.VERIFIED
+
+    def test_claim_3_references_bigquery_export(self):
+        result = main.verify_claim_3()
+        full_text = result.reasoning + " ".join(s.url for s in result.sources)
+        assert "bigquery" in full_text.lower() or "export" in full_text.lower()
+
+    def test_claim_4_verdict_is_verified(self):
+        result = main.verify_claim_4()
+        assert result.claim_id == 4
+        assert result.verdict == Verdict.VERIFIED
+
+    def test_claim_4_references_count_tokens(self):
+        result = main.verify_claim_4()
+        full_text = result.reasoning + " ".join(s.url for s in result.sources)
+        assert "counttoken" in full_text.lower() or "count_token" in full_text.lower() or "countTokens" in full_text
+
+    def test_each_claim_1_to_4_has_at_least_one_source(self):
+        for fn in [main.verify_claim_1, main.verify_claim_2, main.verify_claim_3, main.verify_claim_4]:
+            result = fn()
+            assert len(result.sources) >= 1
+
+    def test_each_source_url_starts_with_https(self):
+        for fn in [main.verify_claim_1, main.verify_claim_2, main.verify_claim_3, main.verify_claim_4]:
+            result = fn()
+            for src in result.sources:
+                assert src.url.startswith("https://"), f"Bad URL in claim {result.claim_id}: {src.url}"

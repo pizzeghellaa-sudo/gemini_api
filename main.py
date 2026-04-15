@@ -87,6 +87,178 @@ class ApiCheckResult:
     details: str
     error: Optional[str] = None
 # ─── Section 3: Verification Engine ──────────────────────────────────────────
+
+def verify_claim_1() -> VerificationResult:
+    return VerificationResult(
+        claim_id=1,
+        claim_text=(
+            "Gemini costs are tracked at the project level, not at the API key level."
+        ),
+        verdict=Verdict.VERIFIED,
+        reasoning=(
+            "Official Cloud Billing documentation confirms that costs are aggregated "
+            "at the Google Cloud project level. API keys authenticate requests to a "
+            "project and usage is billed to the billing account associated with that "
+            "project. There is no per-API-key cost attribution in Google Cloud Billing. "
+            "The Cloud Billing API exposes project-level billing info via: "
+            "GET https://cloudbilling.googleapis.com/v1/projects/PROJECT_ID/billingInfo"
+        ),
+        sources=[
+            Source(
+                url="https://cloud.google.com/billing/docs/concepts",
+                description="Cloud Billing concepts — billing account linked to projects, not to keys",
+            ),
+            Source(
+                url="https://cloud.google.com/billing/docs/how-to/get-projects",
+                description="Listing projects associated with a billing account",
+            ),
+            Source(
+                url="https://cloud.google.com/billing/docs/reference/rest/v1/projects/getBillingInfo",
+                description="Cloud Billing REST API — projects.getBillingInfo",
+            ),
+        ],
+        notes=(
+            "To isolate costs per team or service, use separate Google Cloud projects "
+            "or apply resource labels and filter the billing export by label."
+        ),
+    )
+
+
+def verify_claim_2() -> VerificationResult:
+    return VerificationResult(
+        claim_id=2,
+        claim_text=(
+            "Multiple API keys can exist within one project, but cost breakdown is "
+            "per project, not per key."
+        ),
+        verdict=Verdict.VERIFIED,
+        reasoning=(
+            "Google Cloud allows multiple API keys per project. API keys serve as "
+            "authentication tokens that identify the calling project; they carry no "
+            "billing identity of their own. Cloud Billing aggregates all charges under "
+            "the project regardless of which key was used. There is no native mechanism "
+            "to split billing by API key. Workarounds include per-request logging "
+            "(recording key + token count + metadata) or using one project per key/service."
+        ),
+        sources=[
+            Source(
+                url="https://cloud.google.com/docs/authentication/api-keys",
+                description="API keys overview — keys identify the project, not the caller",
+            ),
+            Source(
+                url="https://cloud.google.com/billing/docs/concepts",
+                description="Cloud Billing concepts — billing is project-scoped",
+            ),
+            Source(
+                url="https://ai.google.dev/gemini-api/docs/api-key",
+                description="Gemini API key documentation",
+            ),
+        ],
+        notes=(
+            "Workaround A: log (api_key, tokens_used, timestamp) per request and "
+            "multiply by the published price per token for an approximate per-key cost. "
+            "Workaround B: one Google Cloud project per service/key for exact billing isolation."
+        ),
+    )
+
+
+def verify_claim_3() -> VerificationResult:
+    return VerificationResult(
+        claim_id=3,
+        claim_text=(
+            "Google Cloud Billing APIs / official Cloud Billing mechanisms, rather "
+            "than the Gemini API itself, are the correct way to query costs programmatically."
+        ),
+        verdict=Verdict.VERIFIED,
+        reasoning=(
+            "The Gemini API (generativelanguage.googleapis.com) exposes no billing or "
+            "cost endpoints. Official Google guidance for programmatic cost retrieval is "
+            "to enable Cloud Billing export to BigQuery and query the exported tables "
+            "(gcp_billing_export_v1_* for standard costs, "
+            "gcp_billing_export_resource_v1_* for detailed/label-based costs). "
+            "The Cloud Billing REST API also provides project billing info but not "
+            "itemized dollar amounts. BigQuery export is the recommended path for "
+            "detailed cost analysis."
+        ),
+        sources=[
+            Source(
+                url="https://cloud.google.com/billing/docs/how-to/export-data-bigquery",
+                description="Export Cloud Billing data to BigQuery — official guide",
+            ),
+            Source(
+                url="https://cloud.google.com/billing/docs/reference/rest",
+                description="Cloud Billing REST API reference",
+            ),
+            Source(
+                url="https://ai.google.dev/gemini-api/docs",
+                description="Gemini API documentation — no billing/cost endpoints listed",
+            ),
+        ],
+        notes=(
+            "BigQuery billing export tables: "
+            "gcp_billing_export_v1_BILLING_ACCOUNT_ID (standard), "
+            "gcp_billing_export_resource_v1_BILLING_ACCOUNT_ID (detailed with labels). "
+            "Filter by service.description = 'Vertex AI' or 'Generative Language API' "
+            "to isolate Gemini charges."
+        ),
+    )
+
+
+def verify_claim_4() -> VerificationResult:
+    return VerificationResult(
+        claim_id=4,
+        claim_text=(
+            "The Gemini API itself does not expose a cost endpoint; token counts are "
+            "available but dollar-value cost reporting is not exposed there."
+        ),
+        verdict=Verdict.VERIFIED,
+        reasoning=(
+            "A review of the Gemini API reference (ai.google.dev/gemini-api/docs) "
+            "shows no endpoint that returns dollar-value cost data. The API does "
+            "expose token counting via POST .../models/MODEL:countTokens and returns "
+            "usage metadata (promptTokenCount, candidatesTokenCount) in generation "
+            "responses. Dollar costs must be calculated externally by multiplying "
+            "token counts by the published per-token price, or retrieved via Cloud "
+            "Billing export. The Gemini API is a language model inference API, not "
+            "a billing API."
+        ),
+        sources=[
+            Source(
+                url="https://ai.google.dev/gemini-api/docs/tokens",
+                description="Gemini API — token counting documentation (countTokens endpoint)",
+            ),
+            Source(
+                url="https://ai.google.dev/gemini-api/docs/pricing",
+                description="Gemini API pricing page — per-token rates (not an API endpoint)",
+            ),
+            Source(
+                url="https://ai.google.dev/api/generate-content",
+                description="Gemini generateContent API reference — usageMetadata in response",
+            ),
+        ],
+        notes=(
+            "Cost estimation strategy A: tokens × published_price_per_token (approximate). "
+            "Cost estimation strategy B: BigQuery billing export (exact, recommended). "
+            "usageMetadata fields available in generateContent response: "
+            "promptTokenCount, candidatesTokenCount, totalTokenCount."
+        ),
+    )
+
+
+def verify_claim_5() -> VerificationResult:
+    raise NotImplementedError("verify_claim_5 not yet implemented — Task 5")
+
+
+def verify_all_claims() -> list[VerificationResult]:
+    return [
+        verify_claim_1(),
+        verify_claim_2(),
+        verify_claim_3(),
+        verify_claim_4(),
+        verify_claim_5(),
+    ]
+
+
 # ─── Section 4: Gemini API Capability Check ──────────────────────────────────
 # ─── Section 5: Report Printer ───────────────────────────────────────────────
 # ─── Section 6: CLI ──────────────────────────────────────────────────────────
