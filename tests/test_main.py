@@ -150,3 +150,34 @@ class TestVerifyClaims1To4:
             result = fn()
             for src in result.sources:
                 assert src.url.startswith("https://"), f"Bad URL in claim {result.claim_id}: {src.url}"
+
+
+class TestVerifyClaim5:
+    def test_claim_5_verdict_is_not_verified(self):
+        result = main.verify_claim_5()
+        assert result.claim_id == 5
+        assert result.verdict == Verdict.NOT_VERIFIED
+
+    def test_claim_5_references_resource_manager(self):
+        result = main.verify_claim_5()
+        urls = [s.url for s in result.sources]
+        assert any("resource-manager" in url for url in urls)
+
+    def test_claim_5_mentions_quota_in_reasoning(self):
+        result = main.verify_claim_5()
+        assert "quota" in result.reasoning.lower()
+
+    def test_claim_5_notes_mention_default_limit(self):
+        result = main.verify_claim_5()
+        assert "30" in result.notes
+
+    def test_verify_all_claims_returns_five_results(self):
+        results = main.verify_all_claims()
+        assert len(results) == 5
+        ids = [r.claim_id for r in results]
+        assert ids == [1, 2, 3, 4, 5]
+
+    def test_all_sources_have_https_urls(self):
+        result = main.verify_claim_5()
+        for src in result.sources:
+            assert src.url.startswith("https://"), f"Bad URL: {src.url}"

@@ -246,7 +246,49 @@ def verify_claim_4() -> VerificationResult:
 
 
 def verify_claim_5() -> VerificationResult:
-    raise NotImplementedError("verify_claim_5 not yet implemented — Task 5")
+    return VerificationResult(
+        claim_id=5,
+        claim_text="Creating projects via API is unconstrained.",
+        verdict=Verdict.NOT_VERIFIED,
+        reasoning=(
+            "Official Google Cloud Resource Manager documentation explicitly states "
+            "that there is a quota on the number of projects a user or service account "
+            "can create. The default quota is 30 projects per Google account (billing "
+            "account or user). Project creation via the Resource Manager REST API "
+            "(POST https://cloudresourcemanager.googleapis.com/v3/projects) is possible "
+            "but is subject to this quota. Exceeding the quota results in a "
+            "RESOURCE_EXHAUSTED error (HTTP 429). The quota can be increased by "
+            "submitting a quota increase request via the Google Cloud Console, but "
+            "approval is not guaranteed and the creation endpoint is not unconstrained. "
+            "Therefore this claim is NOT VERIFIED — project creation via API is "
+            "constrained by documented quotas."
+        ),
+        sources=[
+            Source(
+                url="https://cloud.google.com/resource-manager/docs/creating-managing-projects#creating_a_project",
+                description="Creating and managing projects — quota warning section",
+            ),
+            Source(
+                url="https://cloud.google.com/resource-manager/docs/creating-managing-projects#managing-project-quotas",
+                description="Managing project quotas — default limit and increase process",
+            ),
+            Source(
+                url="https://cloud.google.com/resource-manager/reference/rest/v3/projects/create",
+                description="Resource Manager REST API — projects.create (requires quota)",
+            ),
+            Source(
+                url="https://cloud.google.com/docs/quota/view-manage",
+                description="View and manage quotas — how to request quota increase",
+            ),
+        ],
+        notes=(
+            "Default quota: 30 projects per Google account / billing account. "
+            "Enterprise accounts may have higher default limits. "
+            "To request an increase: Cloud Console > IAM & Admin > Quotas. "
+            "Programmatic quota increase requests can be submitted via the "
+            "Service Usage API (quota adjustments), but are subject to review."
+        ),
+    )
 
 
 def verify_all_claims() -> list[VerificationResult]:
